@@ -14,8 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unzip project
-        run: unzip -o WolfPlayer.zip
+      - run: unzip -o WolfPlayer.zip
 
       - uses: actions/setup-java@v4
         with:
@@ -28,7 +27,17 @@ jobs:
 
       - name: Build APK
         working-directory: WolfPlayer
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon
 
-      - name: Rename APK
-        run: mv WolfPlayer/app/b
+      - name: Copy APK
+        run: cp $(find . -name "*.apk" | head -1) WolfPlayer.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WolfPlayer-APK
+          path: WolfPlayer.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          files: WolfPlayer.apk
