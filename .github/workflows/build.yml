@@ -14,7 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - run: unzip -o WolfPlayer.zip
+      - name: Unzip project
+        run: unzip -o "$(ls *.zip | head -1)"
 
       - uses: actions/setup-java@v4
         with:
