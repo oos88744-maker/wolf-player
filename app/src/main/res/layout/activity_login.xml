@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center" android:padding="28dp">
+
+        <TextView
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="WOLF PLAYER" android:textSize="30sp" android:textStyle="bold"
+            android:textColor="@color/acc" android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="الصق رابط M3U أو اكتب بيانات الاشتراك" android:textColor="@color/mut"
+            android:layout_marginBottom="20dp" />
+
+        <EditText android:id="@+id/host" style="@style/Field"
+            android:hint="الهوست أو رابط M3U" android:inputType="textUri" />
+
+        <EditText android:id="@+id/user" style="@style/Field"
+            android:hint="اسم المستخدم" android:inputType="text" />
+
+        <EditText android:id="@+id/pass" style="@style/Field"
+            android:hint="كلمة المرور" android:inputType="textPassword" />
+
+        <Button android:id="@+id/paste" style="@style/BtnOutline"
+            android:text="📋  لصق رابط الاشتراك" />
+
+        <Button android:id="@+id/login" style="@style/BtnMain" android:text="دخول" />
+
+        <Button android:id="@+id/saved" style="@style/BtnOutline" android:text="الحسابات المحفوظة" />
+
+        <Button android:id="@+id/net" style="@style/BtnOutline" android:text="⚙ تجاوز الحجب (DNS / بروكسي)" />
+
+        <ProgressBar android:id="@+id/progress"
+            android:layout_width="36dp" android:layout_height="36dp"
+            android:layout_marginTop="12dp" android:visibility="gone" />
+
+        <TextView android:id="@+id/err"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textColor="#FF6B6B" android:layout_marginTop="10dp" />
+    </LinearLayout>
+</ScrollView>
