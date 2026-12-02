@@ -28,7 +28,11 @@ jobs:
 
       - name: Build APK
         working-directory: WolfPlayer
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon -q 2>&1 | tee ../log.txt
+
+      - name: Show errors
+        if: failure()
+        run: grep -E "^e: |error:" log.txt | sed 's#.*/player/##'
 
       - name: Copy APK
         run: cp $(find . -name "*.apk" | head -1) WolfPlayer.apk
