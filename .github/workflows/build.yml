@@ -32,7 +32,8 @@ jobs:
 
       - name: Show errors
         if: failure()
-        run: grep -E "^e: |error:" log.txt | sed 's#.*/player/##'
+        run: |
+          grep -E "^e: |error:" log.txt | sed 's#.*/player/##'
 
       - name: Copy APK
         run: cp $(find . -name "*.apk" | head -1) WolfPlayer.apk
