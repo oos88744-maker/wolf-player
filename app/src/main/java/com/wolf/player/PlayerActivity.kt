@@ -637,7 +637,12 @@ class PlayerActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN || !::player.isInitialized) return super.dispatchKeyEvent(event)
         val k = event.keyCode
-        if (locked) return true
+        // القفل للّمس فقط — بالريموت OK أو رجوع يفك القفل بدل ما تعلق
+        if (locked) {
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER ||
+                k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_BACK) setLocked(false)
+            return true
+        }
 
         if (chPanel.visibility == View.VISIBLE) {
             if (k == KeyEvent.KEYCODE_BACK) { hideChannelPanel(); return true }
@@ -684,7 +689,9 @@ class PlayerActivity : AppCompatActivity() {
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                    if (isLive) showChannelPanel() else { togglePlay(); showControls() }
+                    // OK = يطلع أزرار التحكم والتفاصيل. ضغطة مطوّلة = قائمة القنوات
+                    if (event.repeatCount > 0) { if (isLive) showChannelPanel(); return true }
+                    if (isLive) showControls() else { togglePlay(); showControls() }
                     return true
                 }
             }
