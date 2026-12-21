@@ -51,6 +51,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
     implementation("androidx.media3:media3-ui:1.4.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.4.1")
+    // فك ترميز صوتيات AC3 / E-AC3 / DTS اللي ما يدعمها الجهاز
+    implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.4.1+1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
     implementation("io.coil-kt:coil:2.7.0")

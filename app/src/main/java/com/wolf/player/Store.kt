@@ -64,6 +64,11 @@ class Store(ctx: Context) {
         get() = p.getString("proxy", "") ?: ""
         set(v) { p.edit().putString("proxy", v).apply() }
 
+    /** لغة الصوت اللي اخترتها آخر مرة — تنطبق على كل القنوات */
+    var audioLang: String
+        get() = p.getString("audioLang", "") ?: ""
+        set(v) { p.edit().putString("audioLang", v).apply() }
+
     /** -1 = إضاءة تلقائية */
     var bright: Float
         get() = p.getFloat("bright", -1f)

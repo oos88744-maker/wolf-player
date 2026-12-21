@@ -225,6 +225,9 @@ class PlayerActivity : AppCompatActivity() {
             .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 50_000, 1_000, 2_000).build())
             .build()
         pv.player = player
+        if (store.audioLang.isNotEmpty())
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setPreferredAudioLanguage(store.audioLang).build()
         setAspect(store.aspect, false)
 
         player.addListener(object : Player.Listener {
@@ -1237,11 +1240,24 @@ class PlayerActivity : AppCompatActivity() {
                 if (g.isTrackSelected(i)) label += " ✓"
                 labels.add(label)
                 val grp = g.mediaTrackGroup
+                val supported = g.isTrackSupported(i)
+                val lang = f.language
+                val shown = label.removeSuffix(" ✓")
                 actions.add {
-                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    if (type == C.TRACK_TYPE_AUDIO && !supported) {
+                        flash("هذا الصوت بصيغة ما يدعمها الجهاز", 2500)
+                        return@add
+                    }
+                    val b = player.trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(type, false)
                         .setOverrideForType(TrackSelectionOverride(grp, i))
-                        .build()
+                    // تذكّر لغة الصوت عشان تنطبق على باقي القنوات
+                    if (type == C.TRACK_TYPE_AUDIO && !lang.isNullOrBlank() && lang != "und") {
+                        store.audioLang = lang
+                        b.setPreferredAudioLanguage(lang)
+                    }
+                    player.trackSelectionParameters = b.build()
+                    if (type == C.TRACK_TYPE_AUDIO) flash("🎧 $shown", 1800)
                 }
             }
         }

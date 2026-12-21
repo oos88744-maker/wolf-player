@@ -488,7 +488,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkUpdate(manual: Boolean) {
         val now = System.currentTimeMillis()
-        if (!manual && now - store.lastUpdateCheck < 6 * 3600_000L) return
+        if (!manual && now - store.lastUpdateCheck < 15 * 60_000L) return
         store.lastUpdateCheck = now
         if (manual) toast("جاري التحقق...")
         Thread {

@@ -186,6 +186,7 @@ class TeeRenderersFactory(
     private val sink: TeeAudioProcessor.AudioBufferSink
 ) : RenderersFactory {
     private val base = DefaultRenderersFactory(ctx).setEnableDecoderFallback(true)
+        .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
 
     override fun createRenderers(
         eventHandler: Handler,
