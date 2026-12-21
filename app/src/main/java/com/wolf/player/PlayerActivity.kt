@@ -1262,7 +1262,19 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         val title = when (type) { C.TRACK_TYPE_AUDIO -> "الصوتيات"; C.TRACK_TYPE_TEXT -> "الترجمة"; else -> "الجودة" }
-        if (groups.sumOf { it.length } == 0) {
+        // في البث المباشر: صيغة HLS (m3u8) أحياناً تخفي الصوتيات الإضافية — نعطي خيار التبديل لـ TS
+        if (type == C.TRACK_TYPE_AUDIO && isLive && !acc.isM3u) {
+            val curExt = currentUrl.substringAfterLast('.', "")
+            val other = if (curExt == "ts") "m3u8" else "ts"
+            labels.add("🔄 صيغة البث: $curExt — اضغط للتبديل إلى $other")
+            actions.add {
+                store.liveExt = other
+                triedOtherExt = true
+                flash("جاري التبديل إلى $other...", 1500)
+                start(currentUrl.substringBeforeLast('.') + "." + other, 0)
+            }
+        }
+        if (groups.sumOf { it.length } == 0 && !(type == C.TRACK_TYPE_AUDIO && labels.isNotEmpty())) {
             flash(when (type) {
                 C.TRACK_TYPE_AUDIO -> "ما فيه صوتيات إضافية"
                 C.TRACK_TYPE_TEXT -> "ما فيه ترجمة مضافة لهذا المحتوى"

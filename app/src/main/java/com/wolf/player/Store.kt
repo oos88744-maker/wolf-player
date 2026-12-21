@@ -81,7 +81,7 @@ class Store(ctx: Context) {
 
     /** صيغة البث المباشر اللي اشتغلت مع السيرفر */
     var liveExt: String
-        get() = p.getString("liveExt", "m3u8") ?: "m3u8"
+        get() = p.getString("liveExt", "ts") ?: "ts"
         set(v) { p.edit().putString("liveExt", v).apply() }
 
     var autoLast: Boolean
