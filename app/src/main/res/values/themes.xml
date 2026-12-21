@@ -1,0 +1,17 @@
+<resources>
+    <style name="Theme.Wolf" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/acc</item>
+        <item name="colorPrimaryDark">@color/bg</item>
+        <item name="colorAccent">@color/acc</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:textColorPrimary">@color/txt</item>
+        <item name="android:textColor">@color/txt</item>
+        <item name="android:textColorHint">@color/mut</item>
+    </style>
+    <style name="Theme.Wolf.Player">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
