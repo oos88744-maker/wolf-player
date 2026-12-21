@@ -22,9 +22,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: ffmpeg versions
-        run: curl -s https://repo1.maven.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/maven-metadata.xml | grep -o "<version>[^<]*" | tr '\n' ' '
-
       - name: Set build number
         run: echo "BUILD=$((GITHUB_RUN_NUMBER + 100))" >> $GITHUB_ENV
 
