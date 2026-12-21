@@ -528,7 +528,7 @@ class MainActivity : AppCompatActivity() {
                 dlg.dismiss()
                 if (isFinishing) return@runOnUiThread
                 r.onSuccess { f ->
-                    if (!Updater.install(this, f)) toast("اسمح لـ Wolf Player بتثبيت التطبيقات، وبعدها ⚙ ← التحقق من التحديثات")
+                    if (!Updater.install(this, f)) toast("اسمح لـ OS Player بتثبيت التطبيقات، وبعدها ⚙ ← التحقق من التحديثات")
                 }.onFailure { toast("فشل التحديث: ${it.message}") }
             }
         }.start()

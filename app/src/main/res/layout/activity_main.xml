@@ -13,7 +13,7 @@
             android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/title"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="WOLF PLAYER" android:textColor="@color/acc"
+                android:text="OS PLAYER" android:textColor="@color/acc"
                 android:textStyle="bold" android:textSize="20sp" />
             <TextView android:id="@+id/subinfo"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
