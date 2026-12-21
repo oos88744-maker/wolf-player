@@ -423,7 +423,6 @@ class MainActivity : AppCompatActivity() {
             "🙈 إدارة الأقسام (إظهار / إخفاء)",
             "▶ تشغيل آخر قناة عند الفتح: " + if (store.autoLast) "✓ شغّال" else "✗ مطفي",
             "⬆ التحقق من التحديثات",
-            "🔗 مستودع التحديثات: " + store.updateRepo,
             "🗑 مسح ذاكرة القوائم"
         )
         AlertDialog.Builder(this)
@@ -444,8 +443,7 @@ class MainActivity : AppCompatActivity() {
                     2 -> manageCategories()
                     3 -> { store.autoLast = !store.autoLast; toast(if (store.autoLast) "✓ بيشغّل آخر قناة عند الفتح" else "✗ تم الإيقاف") }
                     4 -> checkUpdate(true)
-                    5 -> editRepo()
-                    6 -> {
+                    5 -> {
                         cacheDir.listFiles()?.forEach { f: File -> if (f.name.startsWith("lc_")) f.delete() }
                         stacks.clear(); allCache.clear(); openTab(tab)
                         toast("تم مسح الذاكرة ✔")
