@@ -1,0 +1,56 @@
+name: Build OS Player Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'windows-app/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build number
+        shell: bash
+        run: echo "BUILD=$GITHUB_RUN_NUMBER" >> $GITHUB_ENV
+
+      - name: Create Windows runner
+        run: flutter create --platforms=windows --project-name os_player --org com.os .
+
+      - name: Window title
+        shell: bash
+        run: sed -i 's/L"os_player"/L"OS Player"/' windows/runner/main.cpp
+
+      - name: Build
+        run: |
+          flutter pub get
+          flutter build windows --release --dart-define=BUILD=${{ env.BUILD }}
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVer=$env:BUILD" installer.iss
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: win-${{ env.BUILD }}
+          name: OS Player Windows ${{ env.BUILD }}
+          prerelease: true
+          files: windows-app/Output/OSPlayer-Setup.exe

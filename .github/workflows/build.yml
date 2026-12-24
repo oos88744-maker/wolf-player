@@ -2,6 +2,9 @@ name: Build Wolf Player APK
 
 on:
   push:
+    paths-ignore:
+      - 'windows-app/**'
+      - '.github/workflows/windows.yml'
   workflow_dispatch:
 
 permissions:
