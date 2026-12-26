@@ -68,6 +68,18 @@ class Store {
       .toList();
   static set comms(List<List<String>> v) => p.setStringList('comms', v.map(jsonEncode).toList());
 
+  /// مكان التوقف بالثواني (للأفلام والحلقات)
+  static int getPos(Account a, Item it) => p.getInt('pos|${a.key}|${it.key}') ?? 0;
+  static int getDur(Account a, Item it) => p.getInt('dur|${a.key}|${it.key}') ?? 0;
+  static void setPos(Account a, Item it, int pos, int dur) {
+    p.setInt('pos|${a.key}|${it.key}', pos);
+    if (dur > 0) p.setInt('dur|${a.key}|${it.key}', dur);
+  }
+
+  /// آخر حلقة اتفرجت عليها في المسلسل
+  static String lastEp(Account a, String seriesId) => p.getString('lastEp|${a.key}|$seriesId') ?? '';
+  static void setLastEp(Account a, String seriesId, String epId) => p.setString('lastEp|${a.key}|$seriesId', epId);
+
   static int get lastUpdateCheck => p.getInt('upd') ?? 0;
   static set lastUpdateCheck(int v) => p.setInt('upd', v);
 }

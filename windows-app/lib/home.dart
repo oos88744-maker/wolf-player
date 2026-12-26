@@ -307,11 +307,24 @@ class _EpisodesDialogState extends State<EpisodesDialog> {
         setState(() {
           eps = l;
           if (l.isNotEmpty) season = l.first.cat ?? '';
+          final last = Store.lastEp(widget.account, widget.series.id);
+          for (final e in l) {
+            if (e.id == last) season = e.cat ?? season;
+          }
         });
       }
     }).catchError((e) {
       if (mounted) setState(() => err = 'تعذر تحميل الحلقات');
     });
+  }
+
+  void _play(List<Item> all, int i) {
+    final nav = Navigator.of(context);
+    nav.pop();
+    Store.addRecent(widget.account, widget.series);
+    nav.push(MaterialPageRoute(
+        builder: (_) =>
+            PlayerScreen(account: widget.account, list: all, index: i, track: false, seriesId: widget.series.id)));
   }
 
   @override
@@ -322,6 +335,8 @@ class _EpisodesDialogState extends State<EpisodesDialog> {
       if (!seasons.contains(e.cat)) seasons.add(e.cat ?? '');
     }
     final shown = list.where((e) => e.cat == season).toList();
+    final lastId = Store.lastEp(widget.account, widget.series.id);
+    final lastIdx = list.indexWhere((e) => e.id == lastId);
     return AlertDialog(
       title: Text(widget.series.name),
       content: SizedBox(
@@ -330,6 +345,16 @@ class _EpisodesDialogState extends State<EpisodesDialog> {
         child: eps == null
             ? Center(child: err.isEmpty ? const CircularProgressIndicator() : Text(err))
             : Column(children: [
+                if (lastIdx >= 0)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: FilledButton.icon(
+                      onPressed: () => _play(list, lastIdx),
+                      icon: const Icon(Icons.play_arrow, color: Colors.black),
+                      label: Text('تكملة: ${list[lastIdx].name}',
+                          style: const TextStyle(color: Colors.black), overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
                 if (seasons.length > 1)
                   SizedBox(
                     height: 44,
@@ -344,17 +369,21 @@ class _EpisodesDialogState extends State<EpisodesDialog> {
                 Expanded(
                   child: ListView.builder(
                     itemCount: shown.length,
-                    itemBuilder: (_, i) => ListTile(
-                      leading: const Icon(Icons.play_circle_outline, color: kGold),
-                      title: Text(shown[i].name),
-                      onTap: () {
-                        final nav = Navigator.of(context);
-                        nav.pop();
-                        Store.addRecent(widget.account, widget.series);
-                        nav.push(MaterialPageRoute(
-                            builder: (_) => PlayerScreen(account: widget.account, list: shown, index: i, track: false)));
-                      },
-                    ),
+                    itemBuilder: (_, i) {
+                      final e = shown[i];
+                      final pos = Store.getPos(widget.account, e), dur = Store.getDur(widget.account, e);
+                      final done = dur > 0 && pos >= dur - 60;
+                      return ListTile(
+                        selected: e.id == lastId,
+                        selectedTileColor: kGold.withOpacity(.12),
+                        leading: Icon(done ? Icons.check_circle : Icons.play_circle_outline, color: kGold),
+                        title: Text(e.name),
+                        subtitle: dur > 0 && pos > 10
+                            ? LinearProgressIndicator(value: (pos / dur).clamp(0.0, 1.0), color: kGold)
+                            : null,
+                        onTap: () => _play(list, list.indexOf(e)),
+                      );
+                    },
                   ),
                 ),
               ]),

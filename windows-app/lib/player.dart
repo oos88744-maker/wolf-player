@@ -12,7 +12,9 @@ class PlayerScreen extends StatefulWidget {
   final List<Item> list;
   final int index;
   final bool track;
-  const PlayerScreen({super.key, required this.account, required this.list, required this.index, this.track = true});
+  final String? seriesId;
+  const PlayerScreen(
+      {super.key, required this.account, required this.list, required this.index, this.track = true, this.seriesId});
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
@@ -27,6 +29,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   late int index = widget.index;
   String msg = '';
   Timer? retryT, msgT;
+  final titleN = ValueNotifier<String>('');
+  final commN = ValueNotifier<String?>(null);
+  Duration? pendingSeek;
+  int lastSaved = 0;
 
   Account get acc => widget.account;
   Item get cur => widget.list[index];
@@ -60,6 +66,21 @@ class _PlayerScreenState extends State<PlayerScreen> {
         play(index + 1);
       }
     }));
+    subs.add(player.stream.duration.listen((d) {
+      final s = pendingSeek;
+      if (s != null && d > Duration.zero) {
+        pendingSeek = null;
+        player.seek(s);
+      }
+    }));
+    subs.add(player.stream.position.listen((pos) {
+      if (isLive || pendingSeek != null) return;
+      final sec = pos.inSeconds;
+      if ((sec - lastSaved).abs() >= 5) {
+        lastSaved = sec;
+        Store.setPos(acc, cur, sec, player.state.duration.inSeconds);
+      }
+    }));
     subs.add(player.stream.volume.listen((v) {
       if (commName == null && v > 0) Store.volume = v;
     }));
@@ -75,12 +96,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
     });
   }
 
+  void savePos() {
+    if (isLive || pendingSeek != null) return;
+    final pos = player.state.position.inSeconds, dur = player.state.duration.inSeconds;
+    if (pos > 0) Store.setPos(acc, cur, pos, dur);
+  }
+
   void play(int i) {
     if (widget.list.isEmpty) return;
     retryT?.cancel();
+    savePos();
     setState(() => index = i.clamp(0, widget.list.length - 1));
+    titleN.value = cur.name;
     if (widget.track) Store.addRecent(acc, cur);
+    if (widget.seriesId != null) Store.setLastEp(acc, widget.seriesId!, cur.id);
+    // استكمال من آخر مكان وقفت عنده
+    pendingSeek = null;
+    lastSaved = 0;
+    if (!isLive) {
+      final pos = Store.getPos(acc, cur), dur = Store.getDur(acc, cur);
+      if (pos > 10 && (dur == 0 || pos < dur - 30)) {
+        pendingSeek = Duration(seconds: pos);
+        flash('⏯ استكمال من ${_fmt(pos)}', 3);
+      }
+    }
     player.open(Media(Api.streamUrl(acc, cur, liveExt: Store.liveExt)));
+  }
+
+  static String _fmt(int s) {
+    final h = s ~/ 3600, m = (s % 3600) ~/ 60, sec = s % 60;
+    String two(int x) => x.toString().padLeft(2, '0');
+    return h > 0 ? '$h:${two(m)}:${two(sec)}' : '${two(m)}:${two(sec)}';
   }
 
   // ---------------- الصوتيات والترجمة ----------------
@@ -168,6 +214,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await p.open(Media(url));
     await p.setVolume(100);
     setState(() => commName = name);
+    commN.value = name;
     await player.setVolume(0);
     flash('🎙 $name');
   }
@@ -175,6 +222,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> stopComm() async {
     await cPlayer?.stop();
     setState(() => commName = null);
+    commN.value = null;
     await player.setVolume(Store.volume);
     flash('🔈 صوت القناة الأصلي');
   }
@@ -383,15 +431,23 @@ class _PlayerScreenState extends State<PlayerScreen> {
         topButtonBar: [
           MaterialDesktopCustomButton(onPressed: back, icon: const Icon(Icons.arrow_back)),
           const SizedBox(width: 12),
+          // ValueListenableBuilder عشان الاسم يتحدّث حتى في ملء الشاشة
           Expanded(
-            child: Text(cur.name,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18)),
-          ),
-          if (commName != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text('🎙 $commName', style: const TextStyle(color: kGold)),
+            child: ValueListenableBuilder<String>(
+              valueListenable: titleN,
+              builder: (_, t, __) => Text(t,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 18)),
             ),
+          ),
+          ValueListenableBuilder<String?>(
+            valueListenable: commN,
+            builder: (_, c, __) => c == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text('🎙 $c', style: const TextStyle(color: kGold)),
+                  ),
+          ),
           if (isLive)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 8),
@@ -446,6 +502,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
+    savePos();
     retryT?.cancel();
     msgT?.cancel();
     for (final s in subs) {
