@@ -71,9 +71,10 @@ class Store {
   /// مكان التوقف بالثواني (للأفلام والحلقات)
   static int getPos(Account a, Item it) => p.getInt('pos|${a.key}|${it.key}') ?? 0;
   static int getDur(Account a, Item it) => p.getInt('dur|${a.key}|${it.key}') ?? 0;
-  static void setPos(Account a, Item it, int pos, int dur) {
-    p.setInt('pos|${a.key}|${it.key}', pos);
-    if (dur > 0) p.setInt('dur|${a.key}|${it.key}', dur);
+  static void setPos(Account a, Item it, int pos, int dur) => setPosKey(a, it.key, pos, dur);
+  static void setPosKey(Account a, String key, int pos, int dur) {
+    p.setInt('pos|${a.key}|$key', pos);
+    if (dur > 0) p.setInt('dur|${a.key}|$key', dur);
   }
 
   /// آخر حلقة اتفرجت عليها في المسلسل

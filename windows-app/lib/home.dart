@@ -3,6 +3,7 @@ import 'api.dart';
 import 'main.dart';
 import 'player.dart';
 import 'store.dart';
+import 'sync.dart';
 import 'updater.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -44,6 +45,19 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     openTab(0);
     WidgetsBinding.instance.addPostFrameCallback((_) => Updater.check(context));
+    syncNow();
+  }
+
+  /// مزامنة مع الجوال والشاشة
+  Future<void> syncNow() async {
+    await Sync.flush(acc);
+    final changed = await Sync.pull(acc);
+    if (!mounted) return;
+    if (changed && tab == -2) {
+      setState(() => items = allItems = Store.recent(acc));
+    } else if (changed) {
+      setState(() {});
+    }
   }
 
   Future<void> openTab(int i) async {
@@ -111,7 +125,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> open(Item it, List<Item> list) async {
     if (it.kind == Kind.series) {
-      showDialog(context: context, builder: (_) => EpisodesDialog(account: acc, series: it));
+      await Sync.pull(acc);
+      if (!mounted) return;
+      await showDialog(context: context, builder: (_) => EpisodesDialog(account: acc, series: it));
+      if (tab == -2) openTab(tabIdx);
       return;
     }
     final playable = list.where((e) => e.kind == it.kind).toList();
@@ -119,6 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => PlayerScreen(account: acc, list: playable, index: idx < 0 ? 0 : idx)));
     if (tab < 0) openTab(tabIdx);
+    syncNow();
   }
 
   void settings() {
@@ -322,6 +340,7 @@ class _EpisodesDialogState extends State<EpisodesDialog> {
     final nav = Navigator.of(context);
     nav.pop();
     Store.addRecent(widget.account, widget.series);
+    Sync.recent(widget.series);
     nav.push(MaterialPageRoute(
         builder: (_) =>
             PlayerScreen(account: widget.account, list: all, index: i, track: false, seriesId: widget.series.id)));

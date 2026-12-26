@@ -53,6 +53,7 @@ class MainActivity : AppCompatActivity() {
     private val allCache = HashMap<Int, List<Item>>()
     private val loadingAll = HashSet<Int>()
     private var lastClicked: String? = null
+    private var currentSeries: Item? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -349,11 +350,15 @@ class MainActivity : AppCompatActivity() {
                     load(it.name, "s_${tab}_${it.id}") { Xtream.streams(acc, tab, it.id) }
                 }
             }
-            Kind.SERIES -> load(it.name, "e_${it.id}") { Xtream.episodes(acc, it) }
+            Kind.SERIES -> {
+                currentSeries = it
+                load(it.name, "e_${it.id}") { Xtream.episodes(acc, it) }
+            }
             else -> {
                 val playable = shown.filter { x -> x.playable() }
                 val top = stack.lastOrNull()?.key ?: ""
                 Session.seriesId = if (it.kind == Kind.EPISODE && top.startsWith("e_")) top.removePrefix("e_") else null
+                Session.series = currentSeries?.takeIf { s -> s.id == Session.seriesId }
                 Session.playlist = playable
                 Session.index = playable.indexOfFirst { x -> x.key() == it.key() }.coerceAtLeast(0)
                 adapter.activeKey = it.key()
@@ -551,6 +556,15 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (!::adapter.isInitialized) return
+        refreshState(true)
+        // مزامنة: نرسل اللي عندنا ونجيب اللي شافه في الأجهزة الثانية
+        Sync.flush(acc)
+        Sync.pull(store, acc) { changed ->
+            if (changed) runOnUiThread { if (!isFinishing) refreshState(false) }
+        }
+    }
+
+    private fun refreshState(focus: Boolean) {
         val topKey = stack.lastOrNull()?.key ?: ""
         adapter.activeKey = if (topKey.startsWith("e_")) store.lastEp(topKey.removePrefix("e_")).ifEmpty { null } else store.lastKey
         if (topKey.startsWith("e_")) adapter.activeKey?.let { k -> lastClicked = k }
@@ -561,7 +575,7 @@ class MainActivity : AppCompatActivity() {
             stack[0].raw = store.recents()
             refreshKeepScroll()
         } else adapter.notifyDataSetChanged()
-        if (tv) focusList()
+        if (tv && focus) focusList()
     }
 
     private fun logout() {

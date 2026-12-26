@@ -444,9 +444,16 @@ class PlayerActivity : AppCompatActivity() {
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .build()
 
-        store.addRecent(it)
+        // الأخيرة: للحلقات نحفظ المسلسل نفسه عشان ترجع لكل الحلقات
+        val ser = Session.series
+        if (it.kind == Kind.EPISODE && ser != null) {
+            store.addRecent(ser); Sync.recent(ser)
+        } else {
+            store.addRecent(it)
+            if (it.kind == Kind.MOVIE) Sync.recent(it)
+        }
         if (isLive) store.lastKey = it.key()
-        if (it.kind == Kind.EPISODE) Session.seriesId?.let { sid -> store.setLastEp(sid, it.key()) }
+        if (it.kind == Kind.EPISODE) Session.seriesId?.let { sid -> store.setLastEp(sid, it.key()); Sync.lastEp(sid, it.key()) }
         if (::chAdapter.isInitialized) { chAdapter.activeKey = it.key(); chAdapter.notifyDataSetChanged() }
 
         val resume = if (isLive) 0L else store.getPos(it.key())
@@ -542,8 +549,10 @@ class PlayerActivity : AppCompatActivity() {
         val d = player.duration
         val p = player.currentPosition
         if (d == C.TIME_UNSET || d <= 0) return
+        if (p < 5_000) return
         store.setPos(c.key(), if (p > 15_000 && p < d - 60_000) p else 0)
         if (p >= d - 60_000) store.setDone(c.key())
+        Sync.pos(c.key(), p, d, p >= d - 60_000)
     }
 
     private fun updateProgress() {
@@ -1506,6 +1515,7 @@ class PlayerActivity : AppCompatActivity() {
             saveProgress()
             player.pause()
         }
+        if (::acc.isInitialized) Sync.flush(acc)
     }
 
     override fun onDestroy() {

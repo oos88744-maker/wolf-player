@@ -1,0 +1,11 @@
+name: sync test
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U=https://os-player-sync.oos88744.workers.dev/v1/00000000000000000000000000000000
+          curl -s -X POST $U -H 'content-type: application/json' -d '{"items":[{"k":"p:4:1","v":"{\"pos\":10,\"dur\":100,\"done\":false}","t":1000}]}'; echo
+          curl -s -X POST $U -H 'content-type: application/json' -d '{"items":[{"k":"p:4:1","v":"{\"pos\":5}","t":500}]}'; echo
+          curl -s "$U?since=0"; echo

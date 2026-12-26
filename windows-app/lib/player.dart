@@ -6,6 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'api.dart';
 import 'main.dart';
 import 'store.dart';
+import 'sync.dart';
 
 class PlayerScreen extends StatefulWidget {
   final Account account;
@@ -28,7 +29,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   String? commName;
   late int index = widget.index;
   String msg = '';
-  Timer? retryT, msgT;
+  Timer? retryT, msgT, syncT;
   final titleN = ValueNotifier<String>('');
   final commN = ValueNotifier<String?>(null);
   Duration? pendingSeek;
@@ -78,13 +79,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final sec = pos.inSeconds;
       if ((sec - lastSaved).abs() >= 5) {
         lastSaved = sec;
-        Store.setPos(acc, cur, sec, player.state.duration.inSeconds);
+        final dur = player.state.duration.inSeconds;
+        Store.setPos(acc, cur, sec, dur);
+        Sync.pos(cur, sec, dur, dur > 0 && sec >= dur - 60);
       }
     }));
     subs.add(player.stream.volume.listen((v) {
       if (commName == null && v > 0) Store.volume = v;
     }));
     play(index);
+    syncT = Timer.periodic(const Duration(seconds: 60), (_) => Sync.flush(acc));
   }
 
   void flash(String t, [int secs = 2]) {
@@ -99,7 +103,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void savePos() {
     if (isLive || pendingSeek != null) return;
     final pos = player.state.position.inSeconds, dur = player.state.duration.inSeconds;
-    if (pos > 0) Store.setPos(acc, cur, pos, dur);
+    if (pos > 5) {
+      Store.setPos(acc, cur, pos, dur);
+      Sync.pos(cur, pos, dur, dur > 0 && pos >= dur - 60);
+    }
   }
 
   void play(int i) {
@@ -108,8 +115,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
     savePos();
     setState(() => index = i.clamp(0, widget.list.length - 1));
     titleN.value = cur.name;
-    if (widget.track) Store.addRecent(acc, cur);
-    if (widget.seriesId != null) Store.setLastEp(acc, widget.seriesId!, cur.id);
+    if (widget.track) {
+      Store.addRecent(acc, cur);
+      if (cur.kind == Kind.movie) Sync.recent(cur);
+    }
+    if (widget.seriesId != null) {
+      Store.setLastEp(acc, widget.seriesId!, cur.id);
+      Sync.lastEp(widget.seriesId!, cur.key);
+    }
     // استكمال من آخر مكان وقفت عنده
     pendingSeek = null;
     lastSaved = 0;
@@ -503,6 +516,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void dispose() {
     savePos();
+    Sync.flush(acc);
+    syncT?.cancel();
     retryT?.cancel();
     msgT?.cancel();
     for (final s in subs) {

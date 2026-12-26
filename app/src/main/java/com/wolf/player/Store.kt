@@ -183,6 +183,9 @@ class Store(ctx: Context) {
         get() = p.getString("commM3u", "") ?: ""
         set(v) { p.edit().putString("commM3u", v).apply() }
 
+    fun syncSince(uid: String): Long = p.getLong("syncSince_$uid", 0L)
+    fun setSyncSince(uid: String, v: Long) { p.edit().putLong("syncSince_$uid", v).apply() }
+
     /** حلقة / فيلم انتهت مشاهدته */
     fun isDone(key: String): Boolean = p.getBoolean("done_$key", false)
     fun setDone(key: String) { p.edit().putBoolean("done_$key", true).apply() }
@@ -203,6 +206,7 @@ class Store(ctx: Context) {
 object Session {
     /** رقم المسلسل لو الحلقات مفتوحة من صفحة مسلسل */
     var seriesId: String? = null
+    var series: Item? = null
     var playlist: List<Item> = emptyList()
     var index: Int = 0
 }
