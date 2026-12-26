@@ -42,8 +42,20 @@ class ItemAdapter(
         val ctx = h.itemView.context
         h.name.text = it.name
         h.name.setTextColor(ctx.getColor(if (it.key() == activeKey) R.color.acc else R.color.txt))
-        if (it.sub.isNullOrBlank()) h.sub.visibility = View.GONE
-        else { h.sub.visibility = View.VISIBLE; h.sub.text = it.sub }
+        // الأفلام والحلقات: وين وقفت / شفتها
+        var subTxt = it.sub
+        if (it.kind == Kind.EPISODE || it.kind == Kind.MOVIE) {
+            val k = it.key()
+            val pos = store.getPos(k)
+            val mark = when {
+                pos > 0 -> "⏯ وقفت عند " + fmtPos(pos)
+                store.isDone(k) -> "✓ شفتها"
+                else -> null
+            }
+            if (mark != null) subTxt = if (subTxt.isNullOrBlank()) mark else "$subTxt  ·  $mark"
+        }
+        if (subTxt.isNullOrBlank()) h.sub.visibility = View.GONE
+        else { h.sub.visibility = View.VISIBLE; h.sub.text = subTxt }
 
         h.star.isFocusable = false
         if (it.kind == Kind.CAT) {
@@ -87,5 +99,11 @@ class ItemAdapter(
         }
         h.itemView.setOnClickListener { _ -> onClick(it) }
         h.itemView.setOnLongClickListener { _ -> onLong(it); true }
+    }
+
+    private fun fmtPos(ms: Long): String {
+        val t = ms / 1000
+        val hh = t / 3600; val mm = (t % 3600) / 60; val ss = t % 60
+        return if (hh > 0) String.format("%d:%02d:%02d", hh, mm, ss) else String.format("%02d:%02d", mm, ss)
     }
 }

@@ -446,6 +446,7 @@ class PlayerActivity : AppCompatActivity() {
 
         store.addRecent(it)
         if (isLive) store.lastKey = it.key()
+        if (it.kind == Kind.EPISODE) Session.seriesId?.let { sid -> store.setLastEp(sid, it.key()) }
         if (::chAdapter.isInitialized) { chAdapter.activeKey = it.key(); chAdapter.notifyDataSetChanged() }
 
         val resume = if (isLive) 0L else store.getPos(it.key())
@@ -542,6 +543,7 @@ class PlayerActivity : AppCompatActivity() {
         val p = player.currentPosition
         if (d == C.TIME_UNSET || d <= 0) return
         store.setPos(c.key(), if (p > 15_000 && p < d - 60_000) p else 0)
+        if (p >= d - 60_000) store.setDone(c.key())
     }
 
     private fun updateProgress() {

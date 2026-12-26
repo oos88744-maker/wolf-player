@@ -74,7 +74,9 @@ class MainActivity : AppCompatActivity() {
         subinfo = findViewById(R.id.subinfo)
 
         adapter = ItemAdapter(store, tv, { onItem(it) }, { onLongItem(it) })
-        adapter.activeKey = store.lastKey
+        val topKey = stack.lastOrNull()?.key ?: ""
+        adapter.activeKey = if (topKey.startsWith("e_")) store.lastEp(topKey.removePrefix("e_")).ifEmpty { null } else store.lastKey
+        if (topKey.startsWith("e_")) adapter.activeKey?.let { k -> lastClicked = k }
         lm = LinearLayoutManager(this)
         list.layoutManager = lm
         list.adapter = adapter
@@ -244,6 +246,18 @@ class MainActivity : AppCompatActivity() {
         applyFilter()
         val st = lv.state
         if (restore && st != null) lm.onRestoreInstanceState(st) else list.scrollToPosition(0)
+        // صفحة مسلسل: نوقف على آخر حلقة اتفرجت عليها
+        if (!restore && lv.key.startsWith("e_")) {
+            val last = store.lastEp(lv.key.removePrefix("e_"))
+            val pos = if (last.isNotEmpty()) shown.indexOfFirst { it.key() == last } else -1
+            if (pos >= 0) {
+                adapter.activeKey = last
+                lastClicked = last
+                adapter.notifyDataSetChanged()
+                list.scrollToPosition(pos)
+                toast("▶ آخر حلقة: ${shown[pos].name}")
+            }
+        }
         if (tv) focusList()
     }
 
@@ -338,6 +352,8 @@ class MainActivity : AppCompatActivity() {
             Kind.SERIES -> load(it.name, "e_${it.id}") { Xtream.episodes(acc, it) }
             else -> {
                 val playable = shown.filter { x -> x.playable() }
+                val top = stack.lastOrNull()?.key ?: ""
+                Session.seriesId = if (it.kind == Kind.EPISODE && top.startsWith("e_")) top.removePrefix("e_") else null
                 Session.playlist = playable
                 Session.index = playable.indexOfFirst { x -> x.key() == it.key() }.coerceAtLeast(0)
                 adapter.activeKey = it.key()
@@ -535,7 +551,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (!::adapter.isInitialized) return
-        adapter.activeKey = store.lastKey
+        val topKey = stack.lastOrNull()?.key ?: ""
+        adapter.activeKey = if (topKey.startsWith("e_")) store.lastEp(topKey.removePrefix("e_")).ifEmpty { null } else store.lastKey
+        if (topKey.startsWith("e_")) adapter.activeKey?.let { k -> lastClicked = k }
         if (tab == Kind.FAV && stack.size == 1) {
             stack[0].raw = store.favorites()
             refreshKeepScroll()

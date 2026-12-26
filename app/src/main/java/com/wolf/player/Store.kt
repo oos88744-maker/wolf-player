@@ -183,6 +183,14 @@ class Store(ctx: Context) {
         get() = p.getString("commM3u", "") ?: ""
         set(v) { p.edit().putString("commM3u", v).apply() }
 
+    /** حلقة / فيلم انتهت مشاهدته */
+    fun isDone(key: String): Boolean = p.getBoolean("done_$key", false)
+    fun setDone(key: String) { p.edit().putBoolean("done_$key", true).apply() }
+
+    /** آخر حلقة اتفرجت عليها في المسلسل */
+    fun lastEp(seriesId: String): String = p.getString("lastEp_$seriesId", "") ?: ""
+    fun setLastEp(seriesId: String, epKey: String) { p.edit().putString("lastEp_$seriesId", epKey).apply() }
+
     fun getPos(key: String): Long = p.getLong("pos_$key", 0L)
     fun setPos(key: String, ms: Long) {
         val e = p.edit()
@@ -193,6 +201,8 @@ class Store(ctx: Context) {
 
 /** بيانات مشتركة بين الشاشات */
 object Session {
+    /** رقم المسلسل لو الحلقات مفتوحة من صفحة مسلسل */
+    var seriesId: String? = null
     var playlist: List<Item> = emptyList()
     var index: Int = 0
 }
